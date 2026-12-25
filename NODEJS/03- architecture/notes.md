@@ -1,18 +1,28 @@
-request comes into node js
-then request queues in event queue
+# Node.js Request Flow, Event Loop & Thread Pool (Revision Notes)
 
-then queues listed in event queues go into event loop based on fifo principle. the event loop watches the event queue and take request from queue one by one
+## 1. High-Level Request Flow
 
-the request can be either blocking opperation(sync task) or non blocking operations(async task)
+1. A request comes into **Node.js**.
+2. The request waits in the **event queue**.
+3. The **event loop** watches the event queue and pulls requests one by one using **FIFO** (First-In, First-Out).
+4. Node checks whether the request is **non-blocking (async)** or **blocking (sync)**:
+   - **Non-blocking (async):** Process it, then send the response back to the client.
+   - **Blocking (sync):** Send it to the **thread pool** (worker threads), wait for a worker thread to finish, return the thread to the pool, get the result back, and send the response to the client.
 
-if non blocking operattion-> process it, send the response back to the client
-
-if blocking operation -> go to a thread pool, its a pool with many threads, the threads are workers responsible of completing a blockin operation. the blocking operation checks whether the pool has a free thread, the thread does the work, goes back into the pool, returns the result and then the response is sent bacck to the client
-
-Sync..Blocking
-fs.writeFileSync("test.txt","hello");
-async..non-blocking
-fs.writeFile("test.txt", "hello", (err)=>{})
-
-default thread pool size is 4
-max? depends on number of cpu cores. if 8core cpu, max threads would be 8
+```text
+Client Request
+      │
+      ▼
+ Event Queue
+      │  (FIFO, one by one)
+      ▼
+ Event Loop ──► Non-Blocking (Async) ──► Process ──► Response to Client
+      │
+      └──► Blocking (Sync) ──► Thread Pool (checks for free worker)
+                                    │
+                                    ▼
+                              Worker finishes & returns to pool
+                                    │
+                                    ▼
+                              Result ──► Response to Client
+```
